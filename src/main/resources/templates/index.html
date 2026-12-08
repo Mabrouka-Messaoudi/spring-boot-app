@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Spring Boot App</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f6f8; text-align: center; padding-top: 80px; }
+        h1 { color: #2c3e50; }
+        p  { color: #16a085; font-size: 1.2em; }
+    </style>
+</head>
+<body>
+    <h1 th:text="${title}">Title</h1>
+    <p th:text="${msg}">Message</p>
+</body>
+</html>
