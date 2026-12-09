@@ -1,74 +1,65 @@
 pipeline {
-  agent any
-
-  environment {
-    // Private IP of the EC2 instance (stable across stop/start), reachable from the Maven container
-    SONAR_URL = "http://172.31.13.41:9000"
-    GIT_REPO  = "Mabrouka-Messaoudi/spring-boot-app"
+  agent {
+    dockerfile {
+      filename 'Dockerfile.agent'
+      args '--user root -v /var/run/docker.sock:/var/run/docker.sock' // mount Docker socket to access the host's Docker daemon
+    }
   }
-
+  environment {
+    REGISTRY_CREDENTIALS = credentials('docker-cred')
+    DOCKER_IMAGE = "${REGISTRY_CREDENTIALS_USR}/spring-boot-app:${BUILD_NUMBER}"
+  }
   stages {
     stage('Checkout') {
       steps {
         sh 'echo passed'
+      }
+    }
+    stage('Build and Test') {
+      steps {
         sh 'ls -ltr'
+        // build the project and create a JAR file
+        sh 'mvn clean package'
       }
     }
-
-    stage('Build and Analyze') {
-      agent {
-        docker {
-          image 'maven:3.9.9-eclipse-temurin-21'
-          args '-e HOME=/tmp -v /var/lib/jenkins/.m2:/tmp/.m2'
-          reuseNode true
-        }
-      }
-      stages {
-        stage('Build and Test') {
-          steps {
-            sh 'mvn clean package'
-          }
-        }
-        stage('Static Code Analysis') {
-          steps {
-            withCredentials([string(credentialsId: 'sonarqube', variable: 'SONAR_AUTH_TOKEN')]) {
-              sh 'mvn sonar:sonar -Dsonar.token=$SONAR_AUTH_TOKEN -Dsonar.host.url=$SONAR_URL'
-            }
-          }
-        }
-      }
-    }
-
-    stage('Build and Push Docker Image') {
+    stage('Static Code Analysis') {
       environment {
-        REGISTRY_CREDENTIALS = credentials('docker-cred')
+        SONAR_URL = "http://172.31.13.41:9000"
       }
       steps {
-        sh '''
-          IMAGE="$REGISTRY_CREDENTIALS_USR/spring-boot-app:$BUILD_NUMBER"
-          docker build -t "$IMAGE" .
-          echo "$REGISTRY_CREDENTIALS_PSW" | docker login -u "$REGISTRY_CREDENTIALS_USR" --password-stdin
-          docker push "$IMAGE"
-          docker logout
-          echo "$IMAGE" > image.txt
-        '''
-      }
-    }
-
-    stage('Update Deployment File') {
-      steps {
-        withCredentials([string(credentialsId: 'github', variable: 'GITHUB_TOKEN')]) {
-          sh '''
-            IMAGE=$(cat image.txt)
-            git config user.email "jenkins@ci.local"
-            git config user.name "Jenkins CI"
-            sed -i "s|image: .*|image: ${IMAGE}|" k8s/deployment.yml
-            git add k8s/deployment.yml
-            git commit -m "Update deployment image to ${IMAGE}"
-            git push https://${GITHUB_TOKEN}@github.com/${GIT_REPO}.git HEAD:main
-          '''
+        withCredentials([string(credentialsId: 'sonarqube', variable: 'SONAR_AUTH_TOKEN')]) {
+          sh 'mvn sonar:sonar -Dsonar.token=$SONAR_AUTH_TOKEN -Dsonar.host.url=${SONAR_URL}'
         }
       }
+    }
+    stage('Build and Push Docker Image') {
+      steps {
+        script {
+            sh 'docker build -t ${DOCKER_IMAGE} .'
+            def dockerImage = docker.image("${DOCKER_IMAGE}")
+            docker.withRegistry('https://index.docker.io/v1/', "docker-cred") {
+                dockerImage.push()
+            }
+        }
+      }
+    }
+    stage('Update Deployment File') {
+        environment {
+            GIT_REPO_NAME = "spring-boot-app"
+            GIT_USER_NAME = "Mabrouka-Messaoudi"
+        }
+        steps {
+            withCredentials([string(credentialsId: 'github', variable: 'GITHUB_TOKEN')]) {
+                sh '''
+                    git config user.email "jenkins@ci.local"
+                    git config user.name "Mabrouka-Messaoudi"
+                    sed -i "s|image: .*|image: ${DOCKER_IMAGE}|" k8s/deployment.yml
+                    git add k8s/deployment.yml
+                    git commit -m "Update deployment image to version ${BUILD_NUMBER}"
+                    git push https://${GITHUB_TOKEN}@github.com/${GIT_USER_NAME}/${GIT_REPO_NAME} HEAD:main
+                '''
+            }
+        }
     }
   }
 }

@@ -1,0 +1,10 @@
+FROM maven:3.9.9-eclipse-temurin-21
+
+# git for the "Update Deployment File" stage
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends git \
+ && rm -rf /var/lib/apt/lists/* \
+ && git config --system --add safe.directory '*'
+
+# Docker CLI only (the daemon is the VM's, reached through the mounted socket)
+COPY --from=docker:27-cli /usr/local/bin/docker /usr/local/bin/docker
