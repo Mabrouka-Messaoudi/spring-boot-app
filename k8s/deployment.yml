@@ -16,6 +16,6 @@ spec:
     spec:
       containers:
       - name: spring-boot-app
-        image: spring-boot-app:replaceImageTag
+        image: mabroukamessaoudi1/spring-boot-app:4
         ports:
         - containerPort: 8080
