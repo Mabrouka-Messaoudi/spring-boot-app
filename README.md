@@ -1,46 +1,34 @@
-<div align="center">
+# Spring Boot CI/CD Pipeline on AWS
 
-# 🚀 Spring Boot CI/CD Pipeline on AWS
+Jenkins, SonarQube, Docker, Argo CD and Kubernetes (minikube) on a single EC2 instance. A `git push` goes all the way to running pods with no manual steps.
 
-### Jenkins · SonarQube · Docker · Argo CD · Kubernetes (minikube)
-
-**A fully automated, GitOps-based pipeline: from `git push` to running pods, with zero manual steps.**
-
-![Jenkins](https://img.shields.io/badge/Jenkins-CI-D24939?logo=jenkins&logoColor=white)
-![SonarQube](https://img.shields.io/badge/SonarQube-Quality%20Gate-4E9BCD?logo=sonarqube&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-Hub-2496ED?logo=docker&logoColor=white)
-![Argo CD](https://img.shields.io/badge/Argo%20CD-GitOps-EF7B4D?logo=argo&logoColor=white)
-![Kubernetes](https://img.shields.io/badge/Kubernetes-minikube-326CE5?logo=kubernetes&logoColor=white)
-![Java](https://img.shields.io/badge/Java-21-007396?logo=openjdk&logoColor=white)
-![AWS](https://img.shields.io/badge/AWS-EC2-FF9900?logo=amazonaws&logoColor=white)
-
-</div>
+![Architecture](docs/images/architecture.gif)
 
 ---
 
-## 📑 Table of Contents
+## Table of Contents
 
-1. [Project Overview](#-project-overview)
-2. [Objectives](#-objectives)
-3. [Architecture](#-architecture)
-4. [Tech Stack](#-tech-stack)
-5. [Repository Structure](#-repository-structure)
-6. [Prerequisites](#-prerequisites)
-7. [Step-by-Step Setup](#-step-by-step-setup)
-8. [Pipeline Deep Dive](#-pipeline-deep-dive)
-9. [GitOps with Argo CD](#-gitops-with-argo-cd)
-10. [Verification and Results](#-verification-and-results)
-11. [Accessing the Application](#-accessing-the-application)
-12. [Security Considerations](#-security-considerations)
-13. [Challenges and Lessons Learned](#-challenges-and-lessons-learned)
-14. [Troubleshooting](#-troubleshooting)
-15. [Cost and Cleanup](#-cost-and-cleanup)
-16. [Future Improvements](#-future-improvements)
-17. [Author](#-author)
+1. [Project Overview](#project-overview)
+2. [Objectives](#objectives)
+3. [Architecture](#architecture)
+4. [Tech Stack](#tech-stack)
+5. [Repository Structure](#repository-structure)
+6. [Prerequisites](#prerequisites)
+7. [Step-by-Step Setup](#step-by-step-setup)
+8. [Pipeline Deep Dive](#pipeline-deep-dive)
+9. [GitOps with Argo CD](#gitops-with-argo-cd)
+10. [Verification and Results](#verification-and-results)
+11. [Accessing the Application](#accessing-the-application)
+12. [Security Considerations](#security-considerations)
+13. [Challenges and Lessons Learned](#challenges-and-lessons-learned)
+14. [Troubleshooting](#troubleshooting)
+15. [Cost and Cleanup](#cost-and-cleanup)
+16. [Future Improvements](#future-improvements)
+17. [Author](#author)
 
 ---
 
-## 📖 Project Overview
+## Project Overview
 
 This project implements an end-to-end **CI/CD pipeline** for a Spring Boot application, hosted entirely on **one AWS EC2 instance**.
 
@@ -58,7 +46,7 @@ A single `git push` triggers the following chain, with no human intervention:
 
 ---
 
-## 🎯 Objectives
+## Objectives
 
 - Automate the full software delivery lifecycle (build, test, scan, package, deploy).
 - Practice **GitOps**: Git as the single source of truth for the cluster state.
@@ -68,9 +56,9 @@ A single `git push` triggers the following chain, with no human intervention:
 
 ---
 
-## 🏗 Architecture
+## Architecture
 
-![Architecture](docs/images/architecture.gif)
+The diagram at the top of this page shows the full flow.
 
 ### Flow, step by step
 
@@ -103,7 +91,7 @@ A single `git push` triggers the following chain, with no human intervention:
 
 ---
 
-## 🧰 Tech Stack
+## Tech Stack
 
 | Tool | Version | Role | Port |
 |---|---|---|:---:|
@@ -119,7 +107,7 @@ A single `git push` triggers the following chain, with no human intervention:
 
 ---
 
-## 📂 Repository Structure
+## Repository Structure
 
 ```text
 spring-boot-app/
@@ -146,7 +134,7 @@ spring-boot-app/
 
 ---
 
-## ✅ Prerequisites
+## Prerequisites
 
 | Requirement | Notes |
 |---|---|
@@ -158,7 +146,7 @@ spring-boot-app/
 
 ---
 
-## 🛠 Step-by-Step Setup
+## Step-by-Step Setup
 
 > Replace every `<placeholder>` with your own value.
 
@@ -295,7 +283,7 @@ kubectl get secret example-argocd-cluster -o jsonpath='{.data.admin\.password}' 
 
 ---
 
-## 🔬 Pipeline Deep Dive
+## Pipeline Deep Dive
 
 The `Jenkinsfile` is a declarative pipeline with six stages:
 
@@ -322,7 +310,7 @@ Each image is tagged with the Jenkins **build number**, so every deployment is t
 
 ---
 
-## 🔄 GitOps with Argo CD
+## GitOps with Argo CD
 
 ```text
 Jenkins ──(commit new tag)──► GitHub (k8s/) ◄──(watch / pull)── Argo CD ──(sync)──► minikube
@@ -335,7 +323,7 @@ Jenkins ──(commit new tag)──► GitHub (k8s/) ◄──(watch / pull)─
 
 ---
 
-## ✔ Verification and Results
+## Verification and Results
 
 ### Jenkins: build `#4` succeeded
 
@@ -369,7 +357,7 @@ Application `test` is **Synced** and **Healthy**, last sync from commit `a3267a4
 
 ---
 
-## 🌐 Accessing the Application
+## Accessing the Application
 
 ```bash
 minikube service spring-boot-app --url
@@ -386,18 +374,18 @@ curl $(minikube service spring-boot-app --url)
 
 ---
 
-## 🔐 Security Considerations
+## Security Considerations
 
 - **Security group** restricted to a single IP for ports 22, 8080 and 9000.
 - **No secrets in Git:** Docker Hub, GitHub and Sonar tokens live in Jenkins credentials.
 - **Disposable agents** reduce the attack surface left behind after builds.
 - **No cluster credentials in Jenkins:** deployment is pull-based through Argo CD.
-- ⚠ Mounting `docker.sock` gives the agent root-equivalent access to the host. This is acceptable for a lab, but not for production (use rootless builds such as Kaniko or Buildah).
-- ⚠ Jenkins is served over HTTP in this demo. Use HTTPS behind a reverse proxy in real environments.
+- Mounting `docker.sock` gives the agent root-equivalent access to the host. This is acceptable for a lab, but not for production (use rootless builds such as Kaniko or Buildah).
+- Jenkins is served over HTTP in this demo. Use HTTPS behind a reverse proxy in real environments.
 
 ---
 
-## 💡 Challenges and Lessons Learned
+## Challenges and Lessons Learned
 
 | Challenge | What I learned |
 |---|---|
@@ -408,7 +396,7 @@ curl $(minikube service spring-boot-app --url)
 
 ---
 
-## 🩺 Troubleshooting
+## Troubleshooting
 
 | Symptom | Likely cause and fix |
 |---|---|
@@ -422,7 +410,7 @@ curl $(minikube service spring-boot-app --url)
 
 ---
 
-## 💰 Cost and Cleanup
+## Cost and Cleanup
 
 The `m7i-flex.large` instance and its 20 GB volume are billed while running. **Stop or terminate them when finished.**
 
@@ -435,7 +423,7 @@ Also delete the security group and any leftover EBS volumes.
 
 ---
 
-## 🔭 Future Improvements
+## Future Improvements
 
 - [ ] Add a GitHub webhook to trigger builds on push
 - [ ] Fail the pipeline on a failed SonarQube quality gate (`waitForQualityGate`)
@@ -449,11 +437,8 @@ Also delete the security group and any leftover EBS volumes.
 
 ---
 
-## 👩‍💻 Author
+## Author
 
 **Mabrouka Messaoudi**
-DevOps engineer in progress ☁️
 
-[![GitHub](https://img.shields.io/badge/GitHub-Mabrouka--Messaoudi-181717?logo=github)](https://github.com/Mabrouka-Messaoudi)
-
-⭐ If you found this project useful, please star the repository.
+GitHub: https://github.com/Mabrouka-Messaoudi
